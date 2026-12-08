@@ -1,0 +1,7 @@
+project_id = "seu-project-ref"
+
+[functions.activate-account]
+verify_jwt = false
+
+[functions.login]
+verify_jwt = false

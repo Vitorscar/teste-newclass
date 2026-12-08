@@ -1,0 +1,9 @@
+# Credenciais/configuração local (a anon key não é segredo, mas cada ambiente configura sua URL)
+src/core/supabase-config.local.js
+.env
+.env.*
+!.env.example
+
+# Supabase local CLI e dependências
+.supabase/
+node_modules/
