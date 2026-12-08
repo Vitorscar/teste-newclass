@@ -954,7 +954,7 @@ end;
 $$;
 drop trigger if exists messages_guard_trg on public.messages;
 create trigger messages_guard_trg before update on public.messages
-  for each row when ((select auth.uid()) is not null) execute function public.messages_guard();
+  for each row when (auth.uid() is not null) execute function public.messages_guard();
 
 create or replace function public.moderators_guard()
 returns trigger language plpgsql security definer set search_path = public, extensions, pg_temp
@@ -1957,9 +1957,10 @@ grant execute on function
   public.moderate_content(uuid, text, text), public.get_global_feed(int, timestamptz)
   to authenticated;
 
--- [V3] resolve_login_email: anon pode chamar (é o ponto de entrada do login).
---       Retorna 0 linhas se matrícula/CIE não baterem. Combine com CAPTCHA + rate-limit do Edge.
-grant execute on function public.resolve_login_email(text, text) to anon;
+-- resolve_login_email deve ser chamada somente no backend/Edge Function com service_role.
+-- Não exponha esta função diretamente ao cliente: isso facilita enumeração de contas.
+revoke all on function public.resolve_login_email(text, text) from public, anon, authenticated;
+grant execute on function public.resolve_login_email(text, text) to service_role;
 
 -- Somente service_role (Edge Functions): ativação, varredura, cleanup
 grant execute on function
@@ -2036,7 +2037,7 @@ end $$;
 --        password, email_confirm: true }). O "código da escola" NÃO entra no e-mail.
 --   5. activation_complete(identity_id, user_id). Se falhar: auth.admin.deleteUser (rollback).
 --   6. activation_log(ip_hash, school_code, true).
--- login (usar resolve_login_email antes de chamar auth.signInWithPassword):
+-- login (Edge Function/service_role chama resolve_login_email; nunca exponha a RPC ao cliente):
 --   1. ip_hash = hash_ip(ip, PEPPER). Se login_throttled(ip_hash, school_code) => 429.
 --   2. email = resolve_login_email(school_code, cie). Zero linhas => login_log(false) + erro genérico.
 --   3. signInWithPassword(email, password). Falha => login_log(false).
@@ -2169,111 +2170,55 @@ grant execute on function public.ensure_profile_exists(uuid) to service_role;
 
 
 
-insert into public.institutions (code, name, slug) values ('SO-123', 'Escola Modelo', 'so123');
-select public.issue_identity('Maria Silva', 'student', (select id from public.institutions where code='SO-123'));
--- pegue o identity_id retornado e:
-insert into public.student_enrollments (student_id, institution_id, enrollment_code, education_level, status)
-values ('<identity_id>', (select id from public.institutions where code='SO-123'), '2025-0001', 'medio', 'pending');
-
 -- =====================================================================
--- MIGRAÇÃO: RPCs para as Edge Functions de activate-account e login
+-- 11. DADOS FICTÍCIOS PARA TESTE (ambiente de desenvolvimento somente)
 -- =====================================================================
+-- O seed abaixo cria dois registros de primeiro acesso. Não cria senhas nem
+-- grava usuários em auth.users: isso deve ser feito pela Edge Function usando
+-- Supabase Auth Admin API. Não use esses registros em produção.
+--
+-- Dados para ativação:
+--   Escola: SO-123
+--   Estudante: matrícula DEMO-2026-001 | CIE 123-456-ALU | nome Ana Exemplo
+--   Professor: CIE 654-321-PRO | nome Paulo Exemplo (ativação de professor
+--              depende do fluxo apropriado da Edge Function)
+-- Após ativar o estudante, a conta entra pela tela normal usando escola SO-123,
+-- CIE 123-456-ALU e a senha definida pelo próprio usuário na ativação.
+-- A senha não é fixa nem deve ser inserida neste arquivo.
 
--- 1) Apelido "público" para hash_ip, para as Edge Functions chamarem
---    sem depender do pepper no banco. O pepper fica em env var do Edge.
-create or replace function public.hash_ip_with_pepper(p_ip text, p_pepper text)
-returns text language sql immutable
-as $$ select public.hash_ip(p_ip, p_pepper) $$;
-revoke all on function public.hash_ip_with_pepper(text, text) from public, anon, authenticated;
-grant execute on function public.hash_ip_with_pepper(text, text) to service_role;
-
--- 2) Devolve CIE mascarado + nome + instituição para a tela de confirmação
---    (o CIE completo NUNCA sai do servidor antes da confirmação de senha).
-create or replace function public.activation_lookup_masked(
-  p_school_code text,
-  p_enrollment_code text
-) returns table (
-  masked_cie text,
-  full_name text,
-  institution_name text,
-  institution_code text
-)
-language plpgsql stable security definer set search_path = public, extensions, pg_temp
-as $$
-declare v_code text := upper(trim(p_school_code));
-        v_enr  text := upper(trim(p_enrollment_code));
+do $$
+declare
+  v_institution uuid;
+  v_student_identity uuid;
+  v_teacher_identity uuid;
 begin
-  if v_code = '' or v_enr = '' then return; end if;
+  insert into public.institutions (code, name, slug)
+  values ('SO-123', 'Escola Exemplo (Dados de Teste)', 'escola-exemplo-teste')
+  on conflict (code) do update set name = excluded.name
+  returning id into v_institution;
 
-  return query
-    select
-      -- formato AAA-***-BBB: mostra primeiro e último grupo, esconde o do meio
-      substr(si.cie, 1, 3) || '-***-' || right(si.cie, 3) as masked_cie,
-      si.issued_name,
-      i.name,
-      i.code
-    from public.student_enrollments e
-    join public.student_identities si on si.id = e.student_id
-    join public.institutions i on i.id = e.institution_id
-    where i.code = v_code
-      and e.enrollment_code = v_enr
-      and e.status = 'pending'
-      and si.user_id is null
-      and si.holder_role = 'student'
-      and i.status <> 'suspended'
-    limit 1;
-end;
-$$;
-revoke all on function public.activation_lookup_masked(text, text) from public, anon, authenticated;
-grant execute on function public.activation_lookup_masked(text, text) to service_role;
-
--- 3) Confirma o CIE completo (o aluno digitou) + retorna identity_id
---    Zero linhas = erro genérico (não vaza qual campo falhou).
-create or replace function public.activation_confirm_cie(
-  p_school_code text,
-  p_enrollment_code text,
-  p_cie text
-) returns table (
-  identity_id uuid,
-  institution_id uuid,
-  holder_role text,
-  issued_name text
-)
-language plpgsql stable security definer set search_path = public, extensions, pg_temp
-as $$
-begin
-  return query
-    select si.id, i.id, si.holder_role, si.issued_name
-    from public.student_enrollments e
-    join public.student_identities si on si.id = e.student_id
-    join public.institutions i on i.id = e.institution_id
-    where i.code = upper(trim(p_school_code))
-      and e.enrollment_code = upper(trim(p_enrollment_code))
-      and si.cie = upper(trim(p_cie))
-      and e.status = 'pending'
-      and si.user_id is null
-      and si.holder_role = 'student'
-      and i.status <> 'suspended'
-    limit 1;
-end;
-$$;
-revoke all on function public.activation_confirm_cie(text, text, text) from public, anon, authenticated;
-grant execute on function public.activation_confirm_cie(text, text, text) to service_role;
-
--- 4) Retorna id do profile para um auth.user (usado após createUser)
---    O trigger on_auth_user_created_newclass já cria o profile;
---    esta função só confirma que ele existe (fail-closed).
-create or replace function public.ensure_profile_exists(p_user_id uuid)
-returns uuid language plpgsql security definer set search_path = public, extensions, pg_temp
-as $$
-declare v_id uuid;
-begin
-  select id into v_id from public.profiles where id = p_user_id;
-  if v_id is null then
-    raise exception 'profile_missing';
+  select id into v_student_identity
+  from public.student_identities where cie = '123-456-ALU';
+  if v_student_identity is null then
+    insert into public.student_identities (cie, issued_name, holder_role, pending_institution_id)
+    values ('123-456-ALU', 'Ana Exemplo', 'student', v_institution)
+    returning id into v_student_identity;
   end if;
-  return v_id;
-end;
-$$;
-revoke all on function public.ensure_profile_exists(uuid) from public, anon, authenticated;
-grant execute on function public.ensure_profile_exists(uuid) to service_role;
+
+  insert into public.student_enrollments
+    (student_id, institution_id, enrollment_code, education_level, status)
+  values (v_student_identity, v_institution, 'DEMO-2026-001', 'medio', 'pending')
+  on conflict (institution_id, enrollment_code) do nothing;
+
+  select id into v_teacher_identity
+  from public.student_identities where cie = '654-321-PRO';
+  if v_teacher_identity is null then
+    insert into public.student_identities (cie, issued_name, holder_role, pending_institution_id)
+    values ('654-321-PRO', 'Paulo Exemplo', 'teacher', v_institution)
+    returning id into v_teacher_identity;
+  end if;
+end $$;
+
+-- =====================================================================
+-- FIM DO SCHEMA
+-- =====================================================================
