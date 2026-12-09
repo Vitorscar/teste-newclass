@@ -4,7 +4,9 @@ const ic=(n,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="no
 const EMO={'🏠':'home','📚':'book-open','👥':'users','💬':'message-circle','📅':'calendar','👤':'user','📝':'file-text','✅':'check-circle','📈':'trending-up','🎓':'graduation-cap','❓':'help-circle','📋':'clipboard-list','📤':'upload','📥':'inbox','⚠':'alert-triangle','🔒':'lock','🗂':'folder','🏫':'building','🏢':'building','⚙':'sliders','🌐':'globe','🛟':'life-buoy','💳':'credit-card','🕒':'clock','🪪':'id-card','📊':'bar-chart','❤':'heart','🤍':'heart','🔖':'bookmark','📑':'bookmark','🎉':'sparkles','👋':'sparkles','🔔':'bell','⏳':'hourglass','📷':'camera','⭐':'star','📢':'megaphone','➕':'plus','📩':'inbox','🚪':'home','👨‍👩‍👧':'users','👪':'users','📄':'file-text','🗓':'calendar','🔬':'sparkles','🤖':'sparkles','📘':'book-open','🛡':'lock'};
 const EMR=new RegExp('('+Object.keys(EMO).join('|')+')');
 function emoSwap(r){if(!r)return;const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())L.push(w.currentNode);L.forEach(n=>{const t=n.nodeValue.replace(/\uFE0F/g,'');if(!EMR.test(t))return;const f=document.createDocumentFragment();t.split(EMR).forEach((p,i)=>{if(i%2){const s=document.createElement('span');s.className='ico';s.innerHTML=ic(EMO[p],18);f.appendChild(s)}else if(p)f.appendChild(document.createTextNode(p))});n.replaceWith(f)})}
-const _draw=draw,_modal=modal;
-draw=function(){if(S.login){_draw();return}if(S.role=='teacher'){clearInterval(window.qi);drawT()}else _draw();emoSwap($('#root'))};
+const _modal=modal;
+draw=function(){if(S.login){login();return}drawApp();emoSwap($('#root'))};
 modal=function(h){_modal(h);emoSwap($('#mb'))};
+
+
 function sheet(h){$('#root').insertAdjacentHTML('beforeend',`<div class="modalbg sheetbg" id="mb" onclick="if(event.target.id=='mb')cm()"><div class="modal sheet">${h}</div></div>`);emoSwap($('#mb'))}

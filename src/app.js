@@ -16,6 +16,7 @@
     "src/core/navigation-aliases.js",
     "src/shared/components/index.js",
     "src/modules/newclass-id/home-widget.js",
+    "src/roles/student/index.js",
     "src/roles/student/learning.js",
     "src/modules/comunidade/student.js",
     "src/roles/teacher/index.js",
