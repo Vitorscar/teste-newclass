@@ -66,17 +66,20 @@ async function readFunctionError(error) {
     try {
       const body = await response.json();
 
-      if (body?.error && typeof body.error === 'string') {
+      if (typeof body?.error === 'string') {
         return body.error;
       }
 
-      if (body?.message && typeof body.message === 'string') {
+      if (typeof body?.message === 'string') {
         return body.message;
       }
     } catch (_) {
       // Mantém a mensagem genérica.
     }
   }
+
+  return error?.message || 'EDGE_FUNCTION_FAILED';
+}
 
   return error?.message || 'EDGE_FUNCTION_FAILED';
 }
