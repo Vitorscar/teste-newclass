@@ -71,6 +71,14 @@
       }
     }
     return error?.message || 'EDGE_FUNCTION_FAILED';
+  console.log('[NEWCLASS LOGIN DEBUG]', {
+  schoolCodeValid: /^[A-Z]{2}-[0-9]{3}$/.test(schoolCode),
+  cieValid: /^[0-9]{3}-[0-9]{3}-[A-Z]{3}$/.test(studentCie),
+  passwordLengthValid: password.length >= 10 && password.length <= 200,
+  schoolCodeLength: schoolCode.length,
+  cieLength: studentCie.length,
+  passwordLength: password.length,
+});
   }
 
   async function invokeFunction(name, body) {
