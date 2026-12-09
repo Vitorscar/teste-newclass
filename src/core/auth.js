@@ -58,28 +58,29 @@
     return password;
   }
 
-  async function readFunctionError(error) {
-    // FunctionsHttpError inclui a resposta do servidor em `context`.
-    const response = error?.context;
-    if (response && typeof response.json === 'function') {
-      try {
-        const body = await response.json();
-        if (body?.error && typeof body.error === 'string') return body.error;
-        if (body?.message && typeof body.message === 'string') return body.message;
-      } catch (_) {
-        // Mantém a mensagem genérica abaixo caso a resposta não seja JSON.
+  
+async function readFunctionError(error) {
+  const response = error?.context;
+
+  if (response && typeof response.json === 'function') {
+    try {
+      const body = await response.json();
+
+      if (body?.error && typeof body.error === 'string') {
+        return body.error;
       }
+
+      if (body?.message && typeof body.message === 'string') {
+        return body.message;
+      }
+    } catch (_) {
+      // Mantém a mensagem genérica.
     }
-    return error?.message || 'EDGE_FUNCTION_FAILED';
-  console.log('[NEWCLASS LOGIN DEBUG]', {
-  schoolCodeValid: /^[A-Z]{2}-[0-9]{3}$/.test(schoolCode),
-  cieValid: /^[0-9]{3}-[0-9]{3}-[A-Z]{3}$/.test(studentCie),
-  passwordLengthValid: password.length >= 10 && password.length <= 200,
-  schoolCodeLength: schoolCode.length,
-  cieLength: studentCie.length,
-  passwordLength: password.length,
-});
   }
+
+  return error?.message || 'EDGE_FUNCTION_FAILED';
+}
+
 
   async function invokeFunction(name, body) {
     const client = getClient();
@@ -230,39 +231,74 @@
 
     /* ---------- Login / ativação via Supabase Edge Functions ---------- */
 
-    async signInWithEdge({ school_code, cie, password } = {}) {
-      const client = getClient();
-      const schoolCode = cleanString(school_code, 'school_code', 10).toUpperCase();
-      const studentCie = cleanString(cie, 'cie', 20).toUpperCase();
-      if (typeof password !== 'string' || !password) throw new Error('INVALID_PASSWORD');
+    
+async signInWithEdge({ school_code, cie, password } = {}) {
+  const client = getClient();
 
-      const result = await invokeFunction('login', {
-        school_code: schoolCode,
-        cie: studentCie,
-        password,
-      });
+  const schoolCode = cleanString(
+    school_code,
+    'school_code',
+    10
+  ).toUpperCase();
 
-      const accessToken = result.access_token;
-      const refreshToken = result.refresh_token;
-      if (typeof accessToken !== 'string' || typeof refreshToken !== 'string') {
-        throw new Error('INVALID_LOGIN_RESPONSE');
-      }
+  const studentCie = cleanString(
+    cie,
+    'cie',
+    20
+  ).toUpperCase();
 
-      const { data, error } = await client.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      });
-      if (error) throw error;
+  if (typeof password !== 'string' || !password) {
+    throw new Error('INVALID_PASSWORD');
+  }
 
-      try {
-        const profile = await loadProfile(data.session?.user?.id || data.user?.id);
-        applyProfile(profile);
-        return profile;
-      } catch (err) {
-        await discardSession(client);
-        throw err;
-      }
-    },
+  // Diagnóstico temporário: não exibe dados pessoais.
+  console.log('[NEWCLASS LOGIN DEBUG]', {
+    schoolCodeValid: /^[A-Z]{2}-[0-9]{3}$/.test(schoolCode),
+    cieValid: /^[0-9]{3}-[0-9]{3}-[A-Z]{3}$/.test(studentCie),
+    passwordLengthValid:
+      password.length >= 10 && password.length <= 200,
+    schoolCodeLength: schoolCode.length,
+    cieLength: studentCie.length,
+    passwordLength: password.length,
+  });
+
+  const result = await invokeFunction('login', {
+    school_code: schoolCode,
+    cie: studentCie,
+    password,
+  });
+
+  const accessToken = result.access_token;
+  const refreshToken = result.refresh_token;
+
+  if (
+    typeof accessToken !== 'string' ||
+    typeof refreshToken !== 'string'
+  ) {
+    throw new Error('INVALID_LOGIN_RESPONSE');
+  }
+
+  const { data, error } = await client.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken,
+  });
+
+  if (error) throw error;
+
+  try {
+    const profile = await loadProfile(
+      data.session?.user?.id || data.user?.id
+    );
+
+    applyProfile(profile);
+    return profile;
+  } catch (err) {
+    await discardSession(client);
+    throw err;
+  }
+},
+
+  
 
     async activationLookup({ school_code, enrollment_code } = {}) {
       return invokeFunction('activate-account', {
