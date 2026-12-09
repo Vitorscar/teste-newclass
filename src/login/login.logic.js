@@ -2,16 +2,16 @@
  * Responsável por toda a lógica de UI do login:
  * - formatação do CIE
  * - mensagens de erro do formulário
- * - login (Supabase online via Edge Function `login` OU demo offline)
+ * - login (Supabase via Edge Function `login`)
  * - primeiro acesso (lookup mascarado → confirmação → ativação)
  * - recuperação de senha (via Escola + CIE, resolvida no servidor)
  * - troca de senha no fluxo de recovery
  * - logout
  *
  * Depende de (carregados antes deste arquivo no HTML):
- *   - auth.js          → window.NEWCLASS_AUTH (inclui signInWithEdge, requestPasswordResetByCie)
- *   - config.js        → window.NC_SUPABASE, LG_DEMOS_INLINE, S, R...
- *   - app.js (ou depois) → draw(), toast()
+ *   - auth.js     → window.NEWCLASS_AUTH (inclui signInWithEdge, requestPasswordResetByCie)
+ *   - config.js   → window.NC_SUPABASE, S, R...
+ *   - app.js      → draw(), toast()
  */
 
 /* ---------- Helpers de UI ---------- */
@@ -32,18 +32,8 @@ function loginError(msg) {
   }
 }
 
-function fillLoginDemo(i) {
-  const d = LG_DEMOS_INLINE[i];
-  if (!d) return;
-  $('#lgc').value = d[1];
-  $('#lgcie').value = d[2];
-  $('#lgp').value = 'newclass00';
-  $('#lgerr')?.classList.remove('on');
-  $('#lge').classList.remove('on');
-}
-
 /* [PATCH] cieToEmail removida do front.
- * A regra agora vive em resolve_login_email (banco) e nas Edge Functions.
+ * A regra vive em resolve_login_email (banco) e nas Edge Functions.
  * Manter aqui criaria divergência: o servidor decide o email a partir do CIE
  * após validar a matrícula ativa. */
 
@@ -59,52 +49,40 @@ async function loginSubmit(e) {
   if (!school || !cie || !pw)
     return loginError('Preencha código da escola, CIE e senha.');
 
-  /* ---- Modo online (Supabase via Edge Function) ---- */
-  if (window.NEWCLASS_AUTH?.isConfigured()) {
-    const btn = $('#lgf button[type="submit"]');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Conectando…';
-    }
+  /* Sem Supabase configurado não há como autenticar — orienta o usuário. */
+  if (!window.NEWCLASS_AUTH?.isConfigured())
+    return loginError('Plataforma não configurada. Contate o administrador da escola.');
 
-    try {
-      await NEWCLASS_AUTH.signInWithEdge({ school_code: school, cie, password: pw });
-      draw();
-    } catch (err) {
-      console.error('Falha de autenticação:', err);
-      const msg = String(err?.message || '');
-      loginError(
-        msg === 'PROFILE_NOT_PROVISIONED'
-          ? 'Conta criada, mas ainda não foi vinculada a um perfil NEWCLASS. Fale com a administração da escola.'
-          : 'Escola, CIE ou senha inválidos.'
-      );
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = '↪ Entrar na plataforma';
-      }
-    }
-    return;
+  const btn = $('#lgf button[type="submit"]');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Conectando…';
   }
 
-  /* ---- Modo demo (offline) ---- */
-  const d = LG_DEMOS_INLINE.find(x => x[1] == school && x[2] == cie);
-  if (!d || pw !== 'newclass00')
-    return loginError('Dados inválidos. Use um dos acessos de demonstração ou configure a autenticação.');
-
-  S.login = 0;
-  S.role = d[3];
-  S.profile = null;
-  S.v = 'home';
-  S.p = null;
-  draw();
+  try {
+    await NEWCLASS_AUTH.signInWithEdge({ school_code: school, cie, password: pw });
+    draw();
+  } catch (err) {
+    console.error('Falha de autenticação:', err);
+    const msg = String(err?.message || '');
+    loginError(
+      msg === 'PROFILE_NOT_PROVISIONED'
+        ? 'Conta criada, mas ainda não foi vinculada a um perfil NEWCLASS. Fale com a administração da escola.'
+        : 'Escola, CIE ou senha inválidos.'
+    );
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '↪ Entrar na plataforma';
+    }
+  }
 }
 
 /* ---------- Recuperação de senha (Escola + CIE) ---------- */
 
 async function forgotPassword() {
   if (!window.NEWCLASS_AUTH?.isConfigured())
-    return toast('Procure a secretaria para redefinir a senha.');
+    return toast('Recuperação de senha indisponível. Contate a secretaria.');
 
   const school = $('#lgc').value.trim().toUpperCase();
   const cie = formatLoginCIE($('#lgcie').value);
@@ -332,16 +310,19 @@ async function completePasswordReset(e) {
 /* ---------- Logout ---------- */
 
 async function doSignOut() {
-  if (window.NEWCLASS_AUTH?.isConfigured()) {
-    try {
-      await NEWCLASS_AUTH.signOut();
-    } catch (err) {
-      console.error(err);
-      toast('Não foi possível encerrar a sessão.');
-    }
-  } else {
+  if (!window.NEWCLASS_AUTH?.isConfigured()) {
+    /* Sem Supabase não existe sessão real — apenas volta ao login. */
     S.login = 1;
     S.profile = null;
+    S.role = null;
     draw();
+    return;
+  }
+
+  try {
+    await NEWCLASS_AUTH.signOut();
+  } catch (err) {
+    console.error(err);
+    toast('Não foi possível encerrar a sessão.');
   }
 }

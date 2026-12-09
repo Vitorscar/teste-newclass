@@ -1,7 +1,7 @@
 /*
  * Serviço de autenticação NEWCLASS.
  * Requer o cliente Supabase inicializado em window.NC_SUPABASE.client.
- * As funções login e activate-account devem ser publicadas no Supabase.
+ * As Edge Functions `login` e `activate-account` devem estar publicadas no Supabase.
  */
 (() => {
   'use strict';
@@ -58,32 +58,29 @@
     return password;
   }
 
-  
-async function readFunctionError(error) {
-  const response = error?.context;
+  /* ---------- Edge Functions: invocação + tratamento de erro ---------- */
 
-  if (response && typeof response.json === 'function') {
-    try {
-      const body = await response.json();
+  async function readFunctionError(error) {
+    const response = error?.context;
 
-      if (typeof body?.error === 'string') {
-        return body.error;
+    if (response && typeof response.json === 'function') {
+      try {
+        const body = await response.json();
+
+        if (typeof body?.error === 'string') {
+          return body.error;
+        }
+
+        if (typeof body?.message === 'string') {
+          return body.message;
+        }
+      } catch (_) {
+        // Mantém a mensagem genérica.
       }
-
-      if (typeof body?.message === 'string') {
-        return body.message;
-      }
-    } catch (_) {
-      // Mantém a mensagem genérica.
     }
+
+    return error?.message || 'EDGE_FUNCTION_FAILED';
   }
-
-  return error?.message || 'EDGE_FUNCTION_FAILED';
-}
-
-  return error?.message || 'EDGE_FUNCTION_FAILED';
-}
-
 
   async function invokeFunction(name, body) {
     const client = getClient();
@@ -93,6 +90,8 @@ async function readFunctionError(error) {
     if (!data || typeof data !== 'object') throw new Error('INVALID_FUNCTION_RESPONSE');
     return data;
   }
+
+  /* ---------- Perfil + sessão ---------- */
 
   async function loadProfile(userId) {
     if (typeof userId !== 'string' || !userId) throw new Error('AUTH_USER_MISSING');
@@ -117,6 +116,8 @@ async function readFunctionError(error) {
     }
     clearAppState();
   }
+
+  /* ---------- API pública ---------- */
 
   window.NEWCLASS_AUTH = {
     isConfigured() {
@@ -234,74 +235,45 @@ async function readFunctionError(error) {
 
     /* ---------- Login / ativação via Supabase Edge Functions ---------- */
 
-    
-async signInWithEdge({ school_code, cie, password } = {}) {
-  const client = getClient();
+    async signInWithEdge({ school_code, cie, password } = {}) {
+      const client = getClient();
 
-  const schoolCode = cleanString(
-    school_code,
-    'school_code',
-    10
-  ).toUpperCase();
+      const schoolCode = cleanString(school_code, 'school_code', 10).toUpperCase();
+      const studentCie = cleanString(cie, 'cie', 20).toUpperCase();
 
-  const studentCie = cleanString(
-    cie,
-    'cie',
-    20
-  ).toUpperCase();
+      if (typeof password !== 'string' || !password) {
+        throw new Error('INVALID_PASSWORD');
+      }
 
-  if (typeof password !== 'string' || !password) {
-    throw new Error('INVALID_PASSWORD');
-  }
+      const result = await invokeFunction('login', {
+        school_code: schoolCode,
+        cie: studentCie,
+        password,
+      });
 
-  // Diagnóstico temporário: não exibe dados pessoais.
-  console.log('[NEWCLASS LOGIN DEBUG]', {
-    schoolCodeValid: /^[A-Z]{2}-[0-9]{3}$/.test(schoolCode),
-    cieValid: /^[0-9]{3}-[0-9]{3}-[A-Z]{3}$/.test(studentCie),
-    passwordLengthValid:
-      password.length >= 10 && password.length <= 200,
-    schoolCodeLength: schoolCode.length,
-    cieLength: studentCie.length,
-    passwordLength: password.length,
-  });
+      const accessToken = result.access_token;
+      const refreshToken = result.refresh_token;
 
-  const result = await invokeFunction('login', {
-    school_code: schoolCode,
-    cie: studentCie,
-    password,
-  });
+      if (typeof accessToken !== 'string' || typeof refreshToken !== 'string') {
+        throw new Error('INVALID_LOGIN_RESPONSE');
+      }
 
-  const accessToken = result.access_token;
-  const refreshToken = result.refresh_token;
+      const { data, error } = await client.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
 
-  if (
-    typeof accessToken !== 'string' ||
-    typeof refreshToken !== 'string'
-  ) {
-    throw new Error('INVALID_LOGIN_RESPONSE');
-  }
+      if (error) throw error;
 
-  const { data, error } = await client.auth.setSession({
-    access_token: accessToken,
-    refresh_token: refreshToken,
-  });
-
-  if (error) throw error;
-
-  try {
-    const profile = await loadProfile(
-      data.session?.user?.id || data.user?.id
-    );
-
-    applyProfile(profile);
-    return profile;
-  } catch (err) {
-    await discardSession(client);
-    throw err;
-  }
-},
-
-  
+      try {
+        const profile = await loadProfile(data.session?.user?.id || data.user?.id);
+        applyProfile(profile);
+        return profile;
+      } catch (err) {
+        await discardSession(client);
+        throw err;
+      }
+    },
 
     async activationLookup({ school_code, enrollment_code } = {}) {
       return invokeFunction('activate-account', {

@@ -1,8 +1,12 @@
+/* ============================================================================
+   login.view.js — tela de login (Supabase / dados reais)
+   ============================================================================ */
 function login(){
   const root = $('#root');
   const online = Boolean(window.NEWCLASS_AUTH?.isConfigured());
   const recovery = online && Boolean(window.NC_SUPABASE?.passwordRecovery);
 
+  /* -------- Fluxo de redefinição de senha -------- */
   if (recovery) {
     root.innerHTML = `<div class="lgn"><div class="lgn-card">
       <div class="lgn-brand"><div class="lgn-logo">N</div><h1>NEWCLASS</h1></div>
@@ -20,6 +24,7 @@ function login(){
     return;
   }
 
+  /* -------- Login normal -------- */
   root.innerHTML = `<div class="lgn"><div class="lgn-card">
     <div class="lgn-brand">
       <div class="lgn-logo">N</div>
@@ -65,20 +70,13 @@ function login(){
       <button class="lgn-btn" type="submit">↪ Entrar na plataforma</button>
     </form>
 
-    ${online ? '' : `
-      <details class="lgn-demo"><summary>Acessos de demonstração</summary>
-        <p style="text-align:center;margin:7px 0">Senha: <b>newclass</b></p>
-        ${LG_DEMOS_INLINE.map((d,i)=>`<div class="demo-row" onclick="fillLoginDemo(${i})">
-          <span>${d[0]}</span><b>${d[1]} · ${d[2]}</b></div>`).join('')}
-      </details>`}
-
     <div style="margin-top:16px;text-align:center">
       <button class="btn gh sm" style="width:100%" onclick="primeiro()">Primeiro acesso (Ativar meu CIE)</button>
     </div>
 
-    <p class="lgn-h" style="text-align:center;margin-top:12px">
-      ${online ? 'Autenticação segura via Supabase.' : 'Demonstração local · configure o Supabase para habilitar contas reais.'}
-    </p>
+    ${online ? '' : `<p class="lgn-h" style="text-align:center;margin-top:12px;color:#b42328">
+      ⚠️ Supabase não configurado — contate o administrador.
+    </p>`}
   </div>
   <p class="lgn-foot">NEWCLASS · Uma plataforma, toda a comunidade escolar.</p></div>`;
 
