@@ -37,7 +37,7 @@ function fillLoginDemo(i) {
   if (!d) return;
   $('#lgc').value = d[1];
   $('#lgcie').value = d[2];
-  $('#lgp').value = 'newclass';
+  $('#lgp').value = 'newclass00';
   $('#lgerr')?.classList.remove('on');
   $('#lge').classList.remove('on');
 }
@@ -89,7 +89,7 @@ async function loginSubmit(e) {
 
   /* ---- Modo demo (offline) ---- */
   const d = LG_DEMOS_INLINE.find(x => x[1] == school && x[2] == cie);
-  if (!d || pw !== 'newclass')
+  if (!d || pw !== 'newclass00')
     return loginError('Dados inválidos. Use um dos acessos de demonstração ou configure a autenticação.');
 
   S.login = 0;
