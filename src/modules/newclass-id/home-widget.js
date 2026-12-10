@@ -1,8 +1,12 @@
 /* NEWCLASS ID dentro do Início */
 const miniQ=()=>qr(Math.floor(Date.now()/45000)).replace('class="qr"','style="width:96px;height:96px;display:block"');
 function idModal(){modal(idv()+'<div style="text-align:center;margin-top:10px"><span class="btn gh" onclick="cm()">Fechar</span></div>');qrStart()}
-VW.student.home=()=>{const pend=mine().filter(a=>['Pendente','Atrasada'].includes(stt(a))),nx=pend.slice().sort((a,b)=>a.dn-b.dn)[0],en=D.entries.find(e=>e[0]=='Ana Souza'&&vOk(e));
-return `<div class="grid g2"><div class="grid"><div class="hero"><h2 style="margin:0">Olá, Ana! 👋</h2><p style="margin:4px 0 0;opacity:.9">Seu espaço escolar · 3º Ano B</p></div>
+VW.student.home=()=>{
+  const name = S.profile?.full_name || 'Estudante';
+  const first = name.split(' ')[0];
+  const pend=mine().filter(a=>['Pendente','Atrasada'].includes(stt(a))),nx=pend.slice().sort((a,b)=>a.dn-b.dn)[0],en=D.entries.find(e=>e[0]==name&&vOk(e));
+  return `<div class="grid g2"><div class="grid"><div class="hero"><h2 style="margin:0">Olá, ${first}! 👋</h2>...
+</h2><p style="margin:4px 0 0;opacity:.9">Seu espaço escolar · 3º Ano B</p></div>
 <div class="grid g3"><div class="tile" style="background:#fde3ef" onclick="go('atv')"><span>Atividades</span><b>${String(pend.length).padStart(2,'0')}</b><small>Pendentes</small></div><div class="tile" style="background:#e9e4ff" onclick="go('agenda')"><span>Agenda</span><b>02</b><small>Próximos eventos</small></div><div class="tile" style="background:#dff0ff" onclick="go('com')"><span>Interação</span><b>${D.posts.length}</b><small>Publicações novas</small></div></div>
 <div class="grid g11"><div class="card"><h3>Próxima atividade</h3>${nx?`<div class="row click" onclick="go('atvd',${nx.id})"><div class="gr"><b>${nx.t}</b><small>${nx.s} · entrega ${nx.due}</small></div>${chip('wn','Pendente')}</div>`:empty('Tudo em dia! 🎉')}</div><div class="card"><h3>Meu progresso <div class="donut" style="--p:82">82%</div></h3><p class="sub" style="margin:0">Entregas no prazo · média 9,0</p><span class="btn sm gh" style="margin-top:8px" onclick="go('prog')">Ver desempenho</span></div></div>
 <div class="card"><h3>Continue de onde parou</h3><div class="chk"><span class="btn sm gh" onclick="go('sala',0)">📚 Matemática</span><span class="btn sm gh" onclick="go('atvd',1)">📝 Lista de funções</span><span class="btn sm gh" onclick="go('lib')">🗂️ Material de revisão</span></div></div>
