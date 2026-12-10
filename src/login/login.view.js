@@ -1,12 +1,21 @@
 /* ============================================================================
-   login.view.js — tela de login (Supabase / dados reais)
+   login.view.js — telas do fluxo de autenticação
+   Contém APENAS a tela de login e a tela de recovery (link do Supabase).
+   As telas de "Primeiro acesso" ficam em login.logic.js (funções primeiro,
+   primeiroConfirm e primeiroActivate).
+
+   Depende de:
+     - login.logic.js  → loginSubmit, forgotPassword, primeiro, completePasswordReset
+     - auth.js         → window.NEWCLASS_AUTH
+     - supabase.js     → window.NC_SUPABASE
+     - app.js          → draw(), toast()
    ============================================================================ */
 function login(){
   const root = $('#root');
   const online = Boolean(window.NEWCLASS_AUTH?.isConfigured());
   const recovery = online && Boolean(window.NC_SUPABASE?.passwordRecovery);
 
-  /* -------- Fluxo de redefinição de senha -------- */
+  /* -------- Fluxo de redefinição de senha (link do Supabase) -------- */
   if (recovery) {
     root.innerHTML = `<div class="lgn"><div class="lgn-card">
       <div class="lgn-brand"><div class="lgn-logo">N</div><h1>NEWCLASS</h1></div>
