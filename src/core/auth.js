@@ -314,6 +314,18 @@
           : null,
       });
     },
+        /*
+     * Pré-cadastra alunos (sem auth.user). Gera CIE + matrícula pending.
+     * Admin: usa institution_code. Inst: ignora (usa a própria).
+     * Aceita 1 aluno { full_name, enrollment_code, education_level } ou
+     * array { students: [...] } (até 200 por chamada).
+     */
+    async createStudents({ students, institution_code } = {}) {
+      const payload = Array.isArray(students)
+        ? { students, institution_code: institution_code || null }
+        : { students: [students], institution_code: institution_code || null };
+      return invokeFunction('admin-create-student', payload);
+    },
     /*
      * O backend deve responder genericamente, sem revelar se o CIE existe
      * nem se há e-mail de recuperação cadastrado.
