@@ -92,3 +92,171 @@ async function adminProvisionSubmit() {
     if (btn) { btn.disabled = false; btn.textContent = 'Criar conta'; }
   }
 }
+/* ============================================================================
+   Criar pré-cadastros de alunos (bulk) — via admin-create-student
+   ============================================================================ */
+
+VW.admin.createStudents = () => {
+  const isAdmin = S.profile?.role === 'admin';
+  const instCode = S.profile?.institution_code || '';
+
+  return `<div class="card">
+    <h3>Criar pré-cadastros de alunos</h3>
+    <p class="sub">
+      Cada aluno recebe um <b>CIE</b> único gerado automaticamente.
+      Depois, o aluno ativa a conta sozinho pelo <b>Primeiro acesso</b> com
+      <b>escola + matrícula</b>.
+    </p>
+
+    ${isAdmin ? `
+      <label class="l">Código da instituição</label>
+      <input class="fi" id="cs-inst" maxlength="10" placeholder="Ex.: HD-001"
+             style="text-transform:uppercase" value="">
+    ` : `
+      <div class="alert" style="margin:10px 0">
+        Instituição: <b>${escapeHtml(instCode || '—')}</b> (fixa pelo seu perfil)
+      </div>
+    `}
+
+    <label class="l">Alunos (um por linha)</label>
+    <p class="sub" style="margin:4px 0 6px;font-size:11px">
+      Formato: <code>Nome completo | MATRÍCULA | nível</code><br>
+      Níveis: <code>fundamental_1</code>, <code>fundamental_2</code>, <code>medio</code>,
+      <code>tecnico</code>, <code>superior</code>, <code>other</code><br>
+      Exemplo: <code>Lucas Martins | LUCAS-001 | medio</code>
+    </p>
+    <textarea class="fi" id="cs-list" rows="8"
+              placeholder="Lucas Martins | LUCAS-001 | medio
+Ana Souza | ANA-001 | medio
+Bruno Lima | BRUNO-002 | medio"></textarea>
+
+    <br><br>
+    <span class="btn" onclick="adminCreateStudentsSubmit(this)">Criar pré-cadastros</span>
+  </div>
+
+  <div id="cs-result"></div>`;
+};
+
+function parseStudentLines(rawText) {
+  const lines = String(rawText || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const students = [];
+  const errors = [];
+
+  lines.forEach((line, i) => {
+    const parts = line.split('|').map(x => x.trim());
+    if (parts.length < 3) {
+      errors.push({ line: i + 1, text: line, error: 'formato inválido (esperado: nome | matrícula | nível)' });
+      return;
+    }
+    const [full_name, enrollment_code, education_level] = parts;
+    if (!full_name) { errors.push({ line: i + 1, error: 'nome vazio' }); return; }
+    if (!/^[A-Za-z0-9._-]{3,32}$/.test(enrollment_code)) {
+      errors.push({ line: i + 1, error: `matrícula inválida: "${enrollment_code}"` });
+      return;
+    }
+    if (!['fundamental_1','fundamental_2','medio','tecnico','superior','other'].includes(education_level)) {
+      errors.push({ line: i + 1, error: `nível inválido: "${education_level}"` });
+      return;
+    }
+    students.push({ full_name, enrollment_code: enrollment_code.toUpperCase(), education_level });
+  });
+
+  return { students, errors };
+}
+
+async function adminCreateStudentsSubmit(btn) {
+  const isAdmin = S.profile?.role === 'admin';
+  const instCode = isAdmin
+    ? ($('#cs-inst')?.value || '').trim()
+    : null;
+
+  if (isAdmin && !instCode) return toast('Informe o código da instituição.');
+
+  const parsed = parseStudentLines($('#cs-list')?.value);
+  if (parsed.errors.length) {
+    return toast(`Corrija ${parsed.errors.length} linha(s) antes de enviar.`);
+  }
+  if (!parsed.students.length) return toast('Adicione pelo menos 1 aluno.');
+
+  if (btn) { btn.disabled = true; btn.textContent = `Criando ${parsed.students.length}…`; }
+
+  try {
+    const result = await NEWCLASS_AUTH.createStudents({
+      students: parsed.students,
+      institution_code: instCode,
+    });
+
+    renderCreateStudentsResult(result, parsed.students);
+    toast(`${result.totals.created} criado(s), ${result.totals.failed} erro(s)`);
+  } catch (err) {
+    console.error('[adminCreateStudentsSubmit]', err);
+    const msg = String(err?.message || '');
+    const map = {
+      forbidden:               'Sem permissão. Faça login como admin ou instituição.',
+      unauthorized:            'Sessão inválida. Faça login novamente.',
+      institution_required:    'Informe o código da instituição.',
+      institution_not_found:   'Instituição não encontrada.',
+      institution_inactive:    'Instituição com acesso suspenso.',
+      institution_missing:     'Sua conta de instituição não tem instituição vinculada.',
+      no_students:             'Nenhum aluno enviado.',
+      too_many_students:       'Máximo 200 alunos por vez.',
+    };
+    toast(map[msg] || `Erro: ${msg || 'desconhecido'}`);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Criar pré-cadastros'; }
+  }
+}
+
+function renderCreateStudentsResult(result, submitted) {
+  const rows = result.created.map(c => `
+    <tr>
+      <td>${escapeHtml(c.full_name)}</td>
+      <td style="font-family:monospace">${escapeHtml(c.enrollment_code)}</td>
+      <td style="font-family:monospace;font-weight:700">${escapeHtml(c.cie || '—')}</td>
+      <td>${escapeHtml(c.education_level)}</td>
+      <td>${chip('wn', 'pending')}</td>
+    </tr>`).join('');
+
+  const errRows = result.errors.map(e => `
+    <div class="row">
+      <div class="gr">
+        <b>Linha ${e.index + 1}</b>
+        <small>${escapeHtml(JSON.stringify(e.input || {}).slice(0, 80))}</small>
+      </div>
+      ${chip('er', e.error)}
+    </div>`).join('');
+
+  const copyText = result.created
+    .map(c => `${c.full_name} | ${c.enrollment_code} | ${c.cie}`)
+    .join('\n');
+
+  $('#cs-result').innerHTML = `
+    <div class="card" style="margin-top:14px">
+      <h3>Resultado
+        <span class="btn sm gh" onclick="navigator.clipboard.writeText(${JSON.stringify(copyText).replace(/"/g, '&quot;')});toast('Copiado ✅')">
+          Copiar (nome | matrícula | CIE)
+        </span>
+      </h3>
+
+      <div class="grid g4" style="margin-bottom:12px">
+        ${stat('📥','#dff3ff', result.totals.requested, 'Enviados')}
+        ${stat('✅','#d9f5e6', result.totals.created,   'Criados')}
+        ${stat('⚠️','#fdecc8', result.totals.failed,    'Falhas')}
+      </div>
+
+      ${result.created.length ? `
+        <div class="scroll">
+          <table>
+            <tr><th>Nome</th><th>Matrícula</th><th>CIE</th><th>Nível</th><th>Status</th></tr>
+            ${rows}
+          </table>
+        </div>
+        <p class="sub" style="font-size:11px;margin-top:8px">
+          ⚠️ Guarde os CIEs. O aluno usa <b>escola + matrícula</b> no "Primeiro acesso";
+          o CIE é <b>confirmado</b> na segunda tela (parcialmente mascarado).
+        </p>
+      ` : ''}
+
+      ${errRows ? `<div style="margin-top:12px"><h3>Falhas</h3>${errRows}</div>` : ''}
+    </div>`;
+}
