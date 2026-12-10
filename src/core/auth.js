@@ -299,7 +299,21 @@
         full_name: cleanString(full_name, 'full_name', 200),
       });
     },
-
+        /*
+     * Cria conta (teacher/family/inst/admin) via Edge Function admin-provision.
+     * Só funciona se o caller logado for admin.
+     */
+    async provisionAccount({ email, password, role, full_name, institution_code } = {}) {
+      return invokeFunction('admin-provision', {
+        email:            cleanString(email, 'email', 254).toLowerCase(),
+        password:         validatePassword(password),
+        role:             cleanString(role, 'role', 20).toLowerCase(),
+        full_name:        cleanString(full_name, 'full_name', 200),
+        institution_code: institution_code
+          ? cleanString(institution_code, 'institution_code', 10).toUpperCase()
+          : null,
+      });
+    },
     /*
      * O backend deve responder genericamente, sem revelar se o CIE existe
      * nem se há e-mail de recuperação cadastrado.
