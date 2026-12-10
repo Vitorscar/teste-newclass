@@ -283,13 +283,20 @@
       });
     },
 
-    async activationComplete({ school_code, enrollment_code, cie, password } = {}) {
+    /*
+     * FIX: adiciona `full_name` ao destructuring e ao body.
+     * Antes o `login.logic.js` passava `full_name`, mas o `auth.js` descartava
+     * silenciosamente — a Edge Function recebia `undefined` e retornava
+     * 400 "Informe seu nome completo."
+     */
+    async activationComplete({ school_code, enrollment_code, cie, password, full_name } = {}) {
       return invokeFunction('activate-account', {
         step: 'activate',
         school_code: cleanString(school_code, 'school_code', 10).toUpperCase(),
         enrollment_code: cleanString(enrollment_code, 'enrollment_code', 32).toUpperCase(),
         cie: cleanString(cie, 'cie', 20).toUpperCase(),
         password: validatePassword(password),
+        full_name: cleanString(full_name, 'full_name', 200),
       });
     },
 
