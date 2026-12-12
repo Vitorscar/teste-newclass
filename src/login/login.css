@@ -1,1 +1,198 @@
-.lgn{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px;background:radial-gradient(ellipse at 10% 10%,#eeecff 0,transparent 42%),radial-gradient(ellipse at 90% 90%,#dff3ff 0,transparent 40%),#f5f6fb}.lgn-card{width:min(100%,460px);padding:30px;background:#fff;border:1px solid var(--bd);border-radius:20px;box-shadow:0 16px 48px #161b2e12}.lgn-brand{text-align:center;margin-bottom:24px}.lgn-logo{width:48px;height:48px;border-radius:15px;margin:0 auto 8px;display:grid;place-items:center;background:linear-gradient(135deg,#5b4bf0,#0f9d8a);color:white;font-weight:900;font-size:25px}.lgn-brand h1{font-size:22px;letter-spacing:1px}.lgn-brand small{font-size:10px;letter-spacing:1.6px;color:var(--mu)}.lgn-card h2{font-size:22px;margin:4px 0}.lgn-sub{margin:4px 0 18px;color:var(--mu)}.lgn-f{margin:14px 0}.lgn-f>label{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;margin-bottom:6px}.lgn-f a{font-size:12px;color:var(--pr);text-decoration:none}.lgn-in{display:flex;align-items:center;gap:9px;border:1px solid var(--bd);border-radius:10px;padding:0 11px;background:#fbfbfe;color:var(--mu)}.lgn-in:focus-within{border-color:var(--pr);box-shadow:0 0 0 3px #5b4bf019}.lgn-in input{border:0;outline:0;background:transparent;padding:11px 0;min-width:0;flex:1}.lgn-in svg{flex:none}.lgn-eye{all:unset;cursor:pointer;display:grid;place-items:center;padding:4px}.lgn-h{font-size:11px;color:var(--mu);margin:5px 0 0}.lgn-btn{width:100%;border:0;border-radius:10px;background:#161b2e;color:#fff;padding:12px;font:700 14px system-ui;display:flex;justify-content:center;align-items:center;gap:8px;cursor:pointer;margin-top:18px}.lgn-btn:hover{background:#302c54}.lgn-err{display:none;align-items:center;gap:8px;padding:10px;border-radius:9px;background:#fde0e1;color:#a51e25;font-size:12px;margin-bottom:12px}.lgn-err.on{display:flex}.lgn-foot{font-size:11px;color:var(--mu);margin:14px 0 0;text-align:center}.lgn-card .btn{display:inline-block}@media(max-width:520px){.lgn{padding:14px}.lgn-card{padding:23px 18px;border-radius:16px}}
+/* ============================================================================
+   login.css — tela de autenticação NEWCLASS
+   Estética: liquid glass (mesma linguagem visual do site)
+   Logo: losango de capelo — SVG inline, ver login.view.js
+   ============================================================================ */
+
+/* ------------------------------------------------------------------ */
+/* Palco                                                              */
+/* ------------------------------------------------------------------ */
+.lgn{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:28px 16px;
+  background:
+    radial-gradient(ellipse at 10% 10%,#eeecff 0,transparent 42%),
+    radial-gradient(ellipse at 90% 90%,#dff3ff 0,transparent 40%),
+    #f5f6fb;
+}
+
+/* ------------------------------------------------------------------ */
+/* Card de vidro                                                      */
+/* ------------------------------------------------------------------ */
+.lgn-card{
+  width:min(100%,460px);
+  padding:30px;
+  background:rgba(255,255,255,.72);
+  backdrop-filter:saturate(180%) blur(22px);
+  -webkit-backdrop-filter:saturate(180%) blur(22px);
+  border:1px solid rgba(255,255,255,.85);
+  border-radius:20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.85),
+    inset 0 -1px 0 rgba(255,255,255,.28),
+    0 16px 48px rgba(22,27,46,.10),
+    0 2px 6px rgba(22,27,46,.04);
+}
+
+/* ------------------------------------------------------------------ */
+/* Marca / capelo                                                     */
+/* ------------------------------------------------------------------ */
+.lgn-brand{text-align:center;margin-bottom:24px}
+
+/* O wrapper é neutro: quem desenha é o SVG inline em login.view.js.
+   As propriedades antigas (gradiente, "N" textual, radius) foram
+   neutralizadas para não brigar com o capelo. */
+.lgn-logo{
+  width:60px;
+  height:60px;
+  margin:0 auto 10px;
+  display:grid;
+  place-items:center;
+  background:transparent;
+  border-radius:0;
+  color:transparent;      /* anula o antigo "N" textual */
+  font-size:0;
+  padding:0;
+  overflow:visible;
+  filter:drop-shadow(0 6px 14px rgba(39,35,91,.18));
+}
+.lgn-logo svg{
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+}
+
+.lgn-brand h1{font-size:22px;letter-spacing:1px;margin:0}
+.lgn-brand small{font-size:10px;letter-spacing:1.6px;color:var(--mu)}
+
+/* ------------------------------------------------------------------ */
+/* Cabeçalho do card                                                  */
+/* ------------------------------------------------------------------ */
+.lgn-card h2{font-size:22px;margin:4px 0}
+.lgn-sub{margin:4px 0 18px;color:var(--mu)}
+
+/* ------------------------------------------------------------------ */
+/* Formulário                                                         */
+/* ------------------------------------------------------------------ */
+.lgn-f{margin:14px 0}
+.lgn-f>label{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-weight:700;
+  font-size:13px;
+  margin-bottom:6px;
+}
+.lgn-f a{font-size:12px;color:var(--pr);text-decoration:none}
+.lgn-f a:hover{text-decoration:underline}
+
+.lgn-in{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  border:1px solid var(--bd);
+  border-radius:10px;
+  padding:0 11px;
+  background:rgba(251,251,254,.85);
+  color:var(--mu);
+  transition:border-color .2s,box-shadow .2s,background .2s;
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9);
+}
+.lgn-in:focus-within{
+  border-color:var(--pr);
+  background:rgba(255,255,255,.98);
+  box-shadow:0 0 0 3px rgba(91,75,240,.12),inset 0 1px 1px rgba(255,255,255,.9);
+}
+.lgn-in input{
+  border:0;
+  outline:0;
+  background:transparent;
+  padding:11px 0;
+  min-width:0;
+  flex:1;
+}
+.lgn-in svg{flex:none}
+
+.lgn-eye{
+  all:unset;
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  padding:4px;
+  border-radius:6px;
+  transition:background .15s;
+}
+.lgn-eye:hover{background:rgba(91,75,240,.08)}
+
+.lgn-h{font-size:11px;color:var(--mu);margin:5px 0 0}
+
+/* ------------------------------------------------------------------ */
+/* Ações                                                              */
+/* ------------------------------------------------------------------ */
+.lgn-btn{
+  width:100%;
+  border:0;
+  border-radius:11px;
+  background:linear-gradient(140deg,#5b4bf0 0%,#4034c6 100%);
+  color:#fff;
+  padding:13px;
+  font:700 14px system-ui;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  cursor:pointer;
+  margin-top:18px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.3),
+    0 6px 18px -8px rgba(91,75,240,.5);
+  transition:transform .2s,box-shadow .2s;
+}
+.lgn-btn:hover{
+  transform:translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.3),
+    0 10px 24px -8px rgba(91,75,240,.6);
+}
+.lgn-btn:active{transform:translateY(0)}
+
+/* ------------------------------------------------------------------ */
+/* Erro                                                               */
+/* ------------------------------------------------------------------ */
+.lgn-err{
+  display:none;
+  align-items:center;
+  gap:8px;
+  padding:10px;
+  border-radius:9px;
+  background:#fde0e1;
+  color:#a51e25;
+  font-size:12px;
+  margin-bottom:12px;
+}
+.lgn-err.on{display:flex}
+
+/* ------------------------------------------------------------------ */
+/* Rodapé                                                             */
+/* ------------------------------------------------------------------ */
+.lgn-foot{
+  font-size:11px;
+  color:var(--mu);
+  margin:14px 0 0;
+  text-align:center;
+}
+.lgn-card .btn{display:inline-block}
+
+/* ------------------------------------------------------------------ */
+/* Responsivo                                                         */
+/* ------------------------------------------------------------------ */
+@media(max-width:520px){
+  .lgn{padding:14px}
+  .lgn-card{padding:23px 18px;border-radius:16px}
+  .lgn-logo{width:54px;height:54px}
+}
