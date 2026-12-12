@@ -1,24 +1,31 @@
 /* ============================================================================
-   login.view.js — telas do fluxo de autenticação
+   login.view.js — telas do fluxo de autenticação (otimizado para mobile)
    Contém APENAS a tela de login e a tela de recovery (link do Supabase).
    As telas de "Primeiro acesso" ficam em login.logic.js (funções primeiro,
    primeiroConfirm e primeiroActivate).
 
    Depende de:
-     - login.logic.js  → loginSubmit, forgotPassword, primeiro, completePasswordReset
+     - login.logic.js  → loginSubmit, forgotPassword, primeiro,
+                         completePasswordReset, formatLoginCIE
      - auth.js         → window.NEWCLASS_AUTH
      - supabase.js     → window.NC_SUPABASE
-     - app.js          → draw(), toast()
+     - app.js          → $, draw(), toast()
 
-   Logo: losango de capelo NEWCLASS, embutido como SVG inline
-   (mesmo símbolo do header/footer, em --logo-newclass no style.css).
+   IMPORTANTE (mobile): o <meta name="viewport"> do app deve ser
+     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   para que as áreas seguras (notch / barra inferior) funcionem.
+
+   Ajustes mobile desta versão:
+     - inputs com fonte de 16px (evita zoom automático no iOS)
+     - teclado/atributos corretos (autocapitalize, autocorrect, enterkeyhint)
+     - alvos de toque de 44px (olho, "Esqueceu?", botões)
+     - botão "Primeiro acesso" com classe própria (.lgn-alt)
+     - botão de mostrar/ocultar senha acessível (aria-pressed) e também na
+       tela de redefinição
    ============================================================================ */
 
 /**
  * Marca de login (capelo NEWCLASS) — SVG inline, autocontido.
- * O wrapper .lgn-logo recebe override de background/border-radius
- * porque o CSS antigo desse elemento aplicava um gradiente que
- * brigaria com o gradiente próprio do SVG.
  */
 const NEWCLASS_LOGIN_LOGO = `
   <div class="lgn-logo" aria-label="NEWCLASS" role="img"
@@ -43,6 +50,24 @@ const NEWCLASS_LOGIN_LOGO = `
     </svg>
   </div>`;
 
+/** Mostra/oculta a senha de um campo (usado pelo botão "olho"). */
+function lgnTogglePw(inputId, btn){
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(show));
+    btn.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+  }
+}
+
+/** Botão "olho" reutilizável. */
+function lgnEye(inputId){
+  return `<button type="button" class="lgn-eye" aria-label="Mostrar senha" aria-pressed="false"
+                  onclick="lgnTogglePw('${inputId}',this)">◉</button>`;
+}
+
 function login(){
   const root = $('#root');
   const online = Boolean(window.NEWCLASS_AUTH?.isConfigured());
@@ -58,11 +83,24 @@ function login(){
       <h2>Defina uma nova senha</h2>
       <p class="lgn-sub">Use uma senha forte com pelo menos 10 caracteres.</p>
       <form id="resetf" novalidate onsubmit="completePasswordReset(event)">
-        <div class="lgn-err" id="lge" role="alert"><span>⚠️</span><span id="lgm"></span></div>
+        <div class="lgn-err" id="lge" role="alert"><span aria-hidden="true">⚠️</span><span id="lgm"></span></div>
+
         <div class="lgn-f"><label for="lgnewp">Nova senha</label>
-          <div class="lgn-in"><input id="lgnewp" type="password" autocomplete="new-password" required></div></div>
+          <div class="lgn-in">
+            <input id="lgnewp" type="password" autocomplete="new-password"
+                   autocapitalize="none" autocorrect="off" spellcheck="false"
+                   enterkeyhint="next" required>
+            ${lgnEye('lgnewp')}
+          </div></div>
+
         <div class="lgn-f"><label for="lgnewp2">Confirmar senha</label>
-          <div class="lgn-in"><input id="lgnewp2" type="password" autocomplete="new-password" required></div></div>
+          <div class="lgn-in">
+            <input id="lgnewp2" type="password" autocomplete="new-password"
+                   autocapitalize="none" autocorrect="off" spellcheck="false"
+                   enterkeyhint="done" required>
+            ${lgnEye('lgnewp2')}
+          </div></div>
+
         <button class="lgn-btn" type="submit">Salvar nova senha</button>
       </form></div></div>`;
     setTimeout(() => $('#lgnewp')?.focus(), 50);
@@ -80,50 +118,57 @@ function login(){
     <p class="lgn-sub">Use seu CIE para acessar sua conta.</p>
 
     <form id="lgf" novalidate onsubmit="loginSubmit(event)">
-      <div class="lgn-err" id="lge" role="alert"><span>⚠️</span><span id="lgm"></span></div>
+      <div class="lgn-err" id="lge" role="alert"><span aria-hidden="true">⚠️</span><span id="lgm"></span></div>
 
       <div class="lgn-f">
         <label for="lgc">Código da Escola</label>
-        <div class="lgn-in"><span>🏫</span>
-          <input id="lgc" placeholder="Ex.: SO-123" maxlength="10"
-                 autocomplete="organization" style="text-transform:uppercase">
+        <div class="lgn-in"><span class="lgn-ico" aria-hidden="true">🏫</span>
+          <input id="lgc" class="lgn-upper" placeholder="Ex.: SO-123" maxlength="10"
+                 autocomplete="organization" autocapitalize="characters"
+                 autocorrect="off" spellcheck="false" enterkeyhint="next">
         </div>
         <p class="lgn-h">Código exclusivo da sua escola.</p>
       </div>
 
       <div class="lgn-f">
         <label for="lgcie">CIE (Código de Identificação)</label>
-        <div class="lgn-in"><span>🪪</span>
-          <input id="lgcie" placeholder="000-000-AAA" maxlength="11"
-                 autocomplete="username" oninput="this.value=formatLoginCIE(this.value)">
+        <div class="lgn-in"><span class="lgn-ico" aria-hidden="true">🪪</span>
+          <input id="lgcie" class="lgn-upper" placeholder="000-000-AAA" maxlength="11"
+                 autocomplete="username" autocapitalize="characters"
+                 autocorrect="off" spellcheck="false" enterkeyhint="next"
+                 oninput="this.value=formatLoginCIE(this.value)">
         </div>
         <p class="lgn-h">Seu identificador permanente no NEWCLASS.</p>
       </div>
 
       <div class="lgn-f">
-        <label for="lgp">Senha
+        <label for="lgp"><span>Senha</span>
           <a href="#" onclick="event.preventDefault();forgotPassword()">Esqueceu?</a>
         </label>
-        <div class="lgn-in"><span>🔒</span>
+        <div class="lgn-in"><span class="lgn-ico" aria-hidden="true">🔒</span>
           <input id="lgp" type="password" placeholder="Sua senha"
-                 autocomplete="current-password" required>
-          <button type="button" class="lgn-eye" aria-label="Mostrar senha"
-                  onclick="const x=$('#lgp');x.type=x.type==='password'?'text':'password'">◉</button>
+                 autocomplete="current-password" autocapitalize="none"
+                 autocorrect="off" spellcheck="false" enterkeyhint="go" required>
+          ${lgnEye('lgp')}
         </div>
       </div>
 
       <button class="lgn-btn" type="submit">↪ Entrar na plataforma</button>
     </form>
 
-    <div style="margin-top:16px;text-align:center">
-      <button class="btn gh sm" style="width:100%" onclick="primeiro()">Primeiro acesso (Ativar meu CIE)</button>
+    <div class="lgn-alt-wrap">
+      <button type="button" class="lgn-alt" onclick="primeiro()">Primeiro acesso (Ativar meu CIE)</button>
     </div>
 
-    ${online ? '' : `<p class="lgn-h" style="text-align:center;margin-top:12px;color:#b42328">
+    ${online ? '' : `<p class="lgn-h lgn-warn">
       ⚠️ Supabase não configurado — contate o administrador.
     </p>`}
   </div>
   <p class="lgn-foot">NEWCLASS · Uma plataforma, toda a comunidade escolar.</p></div>`;
 
-  setTimeout(() => $('#lgc')?.focus(), 50);
+  /* No celular, focar automático abre o teclado e cobre o formulário;
+     só foca sozinho em telas com mouse/ponteiro preciso. */
+  if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    setTimeout(() => $('#lgc')?.focus(), 50);
+  }
 }
