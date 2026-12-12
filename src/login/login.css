@@ -1,24 +1,39 @@
 /* ============================================================================
-   login.css — tela de autenticação NEWCLASS
+   login.css — tela de autenticação NEWCLASS (otimizada para mobile)
    Estética: liquid glass (mesma linguagem visual do site)
    Logo: losango de capelo — SVG inline, ver login.view.js
    ============================================================================ */
+
+/* Fallbacks caso as variáveis globais não estejam carregadas */
+.lgn{
+  --lgn-pr:var(--pr,#5b4bf0);
+  --lgn-mu:var(--mu,#77768a);
+  --lgn-bd:var(--bd,#e2e1ec);
+}
 
 /* ------------------------------------------------------------------ */
 /* Palco                                                              */
 /* ------------------------------------------------------------------ */
 .lgn{
   min-height:100vh;
+  min-height:100dvh;               /* altura real no mobile (barra do navegador) */
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  padding:28px 16px;
+  padding:
+    max(28px,env(safe-area-inset-top))
+    max(16px,env(safe-area-inset-right))
+    max(28px,env(safe-area-inset-bottom))
+    max(16px,env(safe-area-inset-left));
   background:
     radial-gradient(ellipse at 10% 10%,#eeecff 0,transparent 42%),
     radial-gradient(ellipse at 90% 90%,#dff3ff 0,transparent 40%),
     #f5f6fb;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
 }
+.lgn *,.lgn *::before,.lgn *::after{box-sizing:border-box}
 
 /* ------------------------------------------------------------------ */
 /* Card de vidro                                                      */
@@ -43,9 +58,6 @@
 /* ------------------------------------------------------------------ */
 .lgn-brand{text-align:center;margin-bottom:24px}
 
-/* O wrapper é neutro: quem desenha é o SVG inline em login.view.js.
-   As propriedades antigas (gradiente, "N" textual, radius) foram
-   neutralizadas para não brigar com o capelo. */
 .lgn-logo{
   width:60px;
   height:60px;
@@ -54,7 +66,7 @@
   place-items:center;
   background:transparent;
   border-radius:0;
-  color:transparent;      /* anula o antigo "N" textual */
+  color:transparent;
   font-size:0;
   padding:0;
   overflow:visible;
@@ -68,13 +80,13 @@
 }
 
 .lgn-brand h1{font-size:22px;letter-spacing:1px;margin:0}
-.lgn-brand small{font-size:10px;letter-spacing:1.6px;color:var(--mu)}
+.lgn-brand small{display:block;margin-top:2px;font-size:10px;letter-spacing:1.6px;color:var(--lgn-mu)}
 
 /* ------------------------------------------------------------------ */
 /* Cabeçalho do card                                                  */
 /* ------------------------------------------------------------------ */
-.lgn-card h2{font-size:22px;margin:4px 0}
-.lgn-sub{margin:4px 0 18px;color:var(--mu)}
+.lgn-card h2{font-size:22px;line-height:1.2;margin:4px 0}
+.lgn-sub{margin:4px 0 18px;color:var(--lgn-mu);line-height:1.5}
 
 /* ------------------------------------------------------------------ */
 /* Formulário                                                         */
@@ -84,96 +96,175 @@
   display:flex;
   justify-content:space-between;
   align-items:center;
+  flex-wrap:wrap;
+  gap:4px 12px;
   font-weight:700;
   font-size:13px;
   margin-bottom:6px;
 }
-.lgn-f a{font-size:12px;color:var(--pr);text-decoration:none}
+.lgn-f a{
+  display:inline-flex;
+  align-items:center;
+  min-height:32px;                 /* área de toque confortável */
+  padding:0 2px;
+  font-size:13px;
+  font-weight:600;
+  color:var(--lgn-pr);
+  text-decoration:none;
+}
 .lgn-f a:hover{text-decoration:underline}
 
 .lgn-in{
   display:flex;
   align-items:center;
   gap:9px;
-  border:1px solid var(--bd);
-  border-radius:10px;
-  padding:0 11px;
+  min-height:48px;
+  border:1px solid var(--lgn-bd);
+  border-radius:12px;
+  padding:0 8px 0 12px;
   background:rgba(251,251,254,.85);
-  color:var(--mu);
+  color:var(--lgn-mu);
   transition:border-color .2s,box-shadow .2s,background .2s;
   box-shadow:inset 0 1px 1px rgba(255,255,255,.9);
 }
 .lgn-in:focus-within{
-  border-color:var(--pr);
+  border-color:var(--lgn-pr);
   background:rgba(255,255,255,.98);
-  box-shadow:0 0 0 3px rgba(91,75,240,.12),inset 0 1px 1px rgba(255,255,255,.9);
+  box-shadow:0 0 0 3px rgba(91,75,240,.14),inset 0 1px 1px rgba(255,255,255,.9);
 }
+.lgn-ico{flex:none;width:20px;text-align:center;line-height:1}
+
 .lgn-in input{
   border:0;
   outline:0;
   background:transparent;
-  padding:11px 0;
+  color:#1c1b2d;
+  padding:12px 0;
   min-width:0;
   flex:1;
+  width:100%;
+  font:inherit;
+  font-size:16px;                  /* <16px faz o iOS dar zoom ao focar */
+  line-height:1.3;
+  -webkit-appearance:none;
+  appearance:none;
+  border-radius:0;
 }
+.lgn-in input::placeholder{color:#a3a1b3;opacity:1}
+.lgn-upper{text-transform:uppercase}
+.lgn-upper::placeholder{text-transform:none}
 .lgn-in svg{flex:none}
+
+/* Autofill do navegador mantém o visual de vidro */
+.lgn-in input:-webkit-autofill,
+.lgn-in input:-webkit-autofill:focus{
+  -webkit-text-fill-color:#1c1b2d;
+  box-shadow:0 0 0 40px #f2f0ff inset;
+  transition:background-color 9999s ease-out 0s;
+}
 
 .lgn-eye{
   all:unset;
+  box-sizing:border-box;
+  flex:none;
   cursor:pointer;
   display:grid;
   place-items:center;
-  padding:4px;
-  border-radius:6px;
-  transition:background .15s;
+  width:40px;
+  height:40px;                     /* alvo de toque ≥ 40px */
+  margin-right:-2px;
+  border-radius:10px;
+  font-size:18px;
+  color:var(--lgn-mu);
+  transition:background .15s,color .15s;
+  -webkit-tap-highlight-color:transparent;
 }
-.lgn-eye:hover{background:rgba(91,75,240,.08)}
+.lgn-eye[aria-pressed="true"]{color:var(--lgn-pr)}
+.lgn-eye:active{background:rgba(91,75,240,.12)}
+.lgn-eye:focus-visible{outline:2px solid var(--lgn-pr);outline-offset:1px}
 
-.lgn-h{font-size:11px;color:var(--mu);margin:5px 0 0}
+.lgn-h{font-size:12px;line-height:1.45;color:var(--lgn-mu);margin:6px 0 0}
+.lgn-warn{text-align:center;margin-top:12px;color:#b42328}
 
 /* ------------------------------------------------------------------ */
 /* Ações                                                              */
 /* ------------------------------------------------------------------ */
-.lgn-btn{
+.lgn-btn,
+.lgn-alt{
   width:100%;
-  border:0;
-  border-radius:11px;
-  background:linear-gradient(140deg,#5b4bf0 0%,#4034c6 100%);
-  color:#fff;
-  padding:13px;
-  font:700 14px system-ui;
+  min-height:50px;
   display:flex;
   justify-content:center;
   align-items:center;
   gap:8px;
   cursor:pointer;
+  font-family:inherit;
+  text-align:center;
+  line-height:1.2;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;       /* remove atraso de toque duplo */
+}
+
+.lgn-btn{
+  border:0;
+  border-radius:12px;
+  background:linear-gradient(140deg,#5b4bf0 0%,#4034c6 100%);
+  color:#fff;
+  padding:13px 16px;
+  font-size:15px;
+  font-weight:700;
   margin-top:18px;
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.3),
     0 6px 18px -8px rgba(91,75,240,.5);
   transition:transform .2s,box-shadow .2s;
 }
-.lgn-btn:hover{
-  transform:translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.3),
-    0 10px 24px -8px rgba(91,75,240,.6);
+.lgn-btn:active{transform:scale(.985)}
+
+.lgn-alt-wrap{margin-top:14px}
+.lgn-alt{
+  border:1px solid rgba(91,75,240,.25);
+  border-radius:12px;
+  background:rgba(255,255,255,.6);
+  color:var(--lgn-pr);
+  padding:12px 16px;
+  font-size:14px;
+  font-weight:700;
+  transition:background .2s,border-color .2s,transform .2s;
 }
-.lgn-btn:active{transform:translateY(0)}
+.lgn-alt:active{transform:scale(.985);background:rgba(238,236,255,.9)}
+
+.lgn-btn:focus-visible,
+.lgn-alt:focus-visible,
+.lgn-f a:focus-visible{outline:2px solid var(--lgn-pr);outline-offset:2px}
+
+/* hover só onde existe mouse (evita "hover preso" no toque) */
+@media (hover:hover){
+  .lgn-btn:hover{
+    transform:translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.3),
+      0 10px 24px -8px rgba(91,75,240,.6);
+  }
+  .lgn-alt:hover{background:rgba(238,236,255,.9);border-color:rgba(91,75,240,.45)}
+  .lgn-eye:hover{background:rgba(91,75,240,.08)}
+}
 
 /* ------------------------------------------------------------------ */
 /* Erro                                                               */
 /* ------------------------------------------------------------------ */
 .lgn-err{
   display:none;
-  align-items:center;
+  align-items:flex-start;
   gap:8px;
-  padding:10px;
-  border-radius:9px;
+  padding:11px 12px;
+  border-radius:10px;
   background:#fde0e1;
   color:#a51e25;
-  font-size:12px;
+  font-size:13px;
+  line-height:1.45;
   margin-bottom:12px;
+  overflow-wrap:anywhere;
 }
 .lgn-err.on{display:flex}
 
@@ -182,9 +273,11 @@
 /* ------------------------------------------------------------------ */
 .lgn-foot{
   font-size:11px;
-  color:var(--mu);
+  line-height:1.5;
+  color:var(--lgn-mu);
   margin:14px 0 0;
   text-align:center;
+  max-width:460px;
 }
 .lgn-card .btn{display:inline-block}
 
@@ -192,7 +285,41 @@
 /* Responsivo                                                         */
 /* ------------------------------------------------------------------ */
 @media(max-width:520px){
-  .lgn{padding:14px}
-  .lgn-card{padding:23px 18px;border-radius:16px}
+  .lgn{
+    justify-content:flex-start;    /* card sobe e o teclado não corta o topo */
+    padding-top:max(20px,env(safe-area-inset-top));
+    padding-bottom:max(20px,env(safe-area-inset-bottom));
+    padding-left:max(14px,env(safe-area-inset-left));
+    padding-right:max(14px,env(safe-area-inset-right));
+  }
+  .lgn-card{
+    padding:24px 18px;
+    border-radius:18px;
+    margin:auto 0;                 /* centraliza quando sobra espaço */
+  }
+  .lgn-brand{margin-bottom:18px}
   .lgn-logo{width:54px;height:54px}
+  .lgn-brand h1{font-size:20px}
+  .lgn-card h2{font-size:20px}
+  .lgn-foot{margin-top:12px}
+}
+
+/* Celulares bem estreitos (iPhone SE, Android compactos) */
+@media(max-width:360px){
+  .lgn-card{padding:20px 14px}
+  .lgn-brand small{letter-spacing:1.2px;font-size:9px}
+  .lgn-in{padding-left:10px;gap:7px}
+}
+
+/* Celular deitado: pouca altura, deixa rolar em vez de apertar */
+@media(max-height:560px) and (orientation:landscape){
+  .lgn{justify-content:flex-start;padding-top:max(12px,env(safe-area-inset-top))}
+  .lgn-card{margin:0 auto;padding:18px 22px}
+  .lgn-brand{margin-bottom:12px}
+  .lgn-logo{width:44px;height:44px;margin-bottom:6px}
+  .lgn-f{margin:10px 0}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .lgn *{transition-duration:.01ms!important}
 }
